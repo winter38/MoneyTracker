@@ -579,7 +579,7 @@
         }
 
         .sheet {
-            max-height: 94vh;
+            max-height: 94dvh;
             border-radius: var(--ft-radius);
             box-shadow: 0 20px 60px rgba(0, 0, 0, 0.28);
         }

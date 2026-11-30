@@ -76,7 +76,11 @@ body {
 }
 
 #app {
-    min-height: 100vh;
+    /*
+        `dvh`, not `vh`: on a phone `vh` is measured against the largest viewport, the one with
+        the address bar collapsed, so with the bar on screen the page was taller than the window.
+    */
+    min-height: 100dvh;
 }
 
 /* ---------- Shared blocks ---------- */
@@ -194,7 +198,7 @@ body {
 @media (max-width: 640px) {
     .el-dialog {
         width: calc(100vw - 24px) !important;
-        margin-top: 8vh !important;
+        margin-top: 8dvh !important;
     }
 
     .el-message-box {

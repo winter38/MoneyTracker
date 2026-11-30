@@ -95,7 +95,7 @@
     .picker {
         width: 100%;
         max-width: 460px;
-        max-height: 82vh;
+        max-height: 82dvh;
         display: flex;
         flex-direction: column;
         background: var(--ft-surface);

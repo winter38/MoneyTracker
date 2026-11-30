@@ -169,7 +169,7 @@
         position: relative;
         width: 100%;
         max-width: 460px;
-        max-height: 84vh;
+        max-height: 84dvh;
         overflow-y: auto;
         padding: 12px 12px calc(16px + env(safe-area-inset-bottom));
         background: var(--ft-surface);
