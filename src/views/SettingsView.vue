@@ -1,8 +1,9 @@
 <script setup lang="ts">
     import { computed, ref } from "vue";
-    import { ElMessage, ElMessageBox } from "element-plus";
+    import { ElMessage } from "element-plus";
 
     import PageHeader from "@/components/layout/PageHeader.vue";
+    import { confirm } from "@/composables/useConfirm";
     import { useAccountsStore } from "@/stores/accounts";
     import { useCategoriesStore } from "@/stores/categories";
     import { useRecurringStore } from "@/stores/recurring";
@@ -53,12 +54,18 @@
         try {
             const text = await file.text();
             const backup = parseBackup(text);
-            await ElMessageBox.confirm(
-                `In the file: ${backup.transactions.length} transactions, ${backup.accounts?.length ?? 0} accounts. ` +
+            const agreed = await confirm({
+                title: "Restore from a backup",
+                lines: [
+                    `In the file: ${backup.transactions.length} transactions, ${backup.accounts?.length ?? 0} accounts.`,
                     "The current data in this browser will be replaced completely.",
-                "Restore from a backup",
-                { type: "warning", confirmButtonText: "Replace", cancelButtonText: "Cancel" },
-            );
+                ],
+                confirmText: "Replace",
+                danger: true,
+            });
+            if (!agreed) {
+                return;
+            }
             restoreBackup(backup);
             ElMessage.success("Data restored");
         } catch (error) {
@@ -76,11 +83,16 @@
 
     const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
 
-    /** The summary shown before anything is written - an import is easy to start by accident. */
-    function describePlan(plan: ImportPlan): string {
+    /**
+     * The summary shown before anything is written - an import is easy to start by accident.
+     *
+     * One entry per paragraph, and plain text: the dates and names in here come out of the
+     * file being imported, and the dialog they used to be fed to parsed them as HTML.
+     */
+    function describePlan(plan: ImportPlan): string[] {
         const lines = [
-            `Backup from <b>${plan.takenAt}</b>.`,
-            `<b>${plan.transactions.length}</b> transactions from ${plan.dateFrom} to ${plan.dateTo}: ` +
+            `Backup from ${plan.takenAt}.`,
+            `${plan.transactions.length} transactions from ${plan.dateFrom} to ${plan.dateTo}: ` +
                 `${settings.money(plan.totals.expense)} spent, ${settings.money(plan.totals.income)} received.`,
             `New: ${plural(plan.accounts.length, "account", "accounts")}, ` +
                 `${plural(plan.groups.length, "category", "categories")}, ` +
@@ -103,7 +115,7 @@
             lines.push(`${plan.skipped.unresolved} rows could not be read and are skipped.`);
         }
         lines.push("Your current data stays - the import only adds.");
-        return lines.join("<br>");
+        return lines;
     }
 
     async function onOneMoneyChosen(event: Event): Promise<void> {
@@ -121,11 +133,14 @@
                 );
                 return;
             }
-            await ElMessageBox.confirm(describePlan(plan), "Import from 1Money", {
-                dangerouslyUseHTMLString: true,
-                confirmButtonText: `Add ${plan.transactions.length}`,
-                cancelButtonText: "Cancel",
+            const agreed = await confirm({
+                title: "Import from 1Money",
+                lines: describePlan(plan),
+                confirmText: `Add ${plan.transactions.length}`,
             });
+            if (!agreed) {
+                return;
+            }
             applyImportPlan(plan);
             ElMessage.success(`Imported ${plan.transactions.length} transactions`);
         } catch (error) {
@@ -139,17 +154,20 @@
     }
 
     async function wipe(): Promise<void> {
-        try {
-            await ElMessageBox.confirm(
-                "Delete every transaction, account and category from this browser? They can only be restored from a backup file.",
-                "Wipe data",
-                { type: "warning", confirmButtonText: "Delete everything", cancelButtonText: "Cancel" },
-            );
-            clearAll();
-            window.location.reload();
-        } catch {
-            // Cancelled by the user.
+        const agreed = await confirm({
+            title: "Wipe data",
+            lines: [
+                "Delete every transaction, account and category from this browser?",
+                "They can only be restored from a backup file.",
+            ],
+            confirmText: "Delete everything",
+            danger: true,
+        });
+        if (!agreed) {
+            return;
         }
+        clearAll();
+        window.location.reload();
     }
 </script>
 

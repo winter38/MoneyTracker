@@ -1,6 +1,6 @@
 <script setup lang="ts">
     import { computed, reactive, ref, watch } from "vue";
-    import { ElMessage, ElMessageBox } from "element-plus";
+    import { ElMessage } from "element-plus";
 
     import type { TxKind } from "@/types/models";
     import AppIcon from "@/components/common/AppIcon.vue";
@@ -9,6 +9,7 @@
     import PickerSheet from "@/components/transactions/PickerSheet.vue";
     import { PLACEHOLDER_ICON } from "@/data/icons";
     import { useBackClose } from "@/composables/useBackClose";
+    import { confirm } from "@/composables/useConfirm";
     import { presetByKey } from "@/data/recurrence";
     import { useAccountsStore } from "@/stores/accounts";
     import { useCategoriesStore } from "@/stores/categories";
@@ -392,28 +393,25 @@
         close();
     }
 
-    /** Guards against a second confirmation: one tap too many used to stack another dialog. */
-    const confirmingDelete = ref(false);
-
     async function removeCurrent(): Promise<void> {
-        if (!editingId.value || confirmingDelete.value) {
+        const id = editingId.value;
+        if (id === null) {
             return;
         }
-        confirmingDelete.value = true;
-        try {
-            await ElMessageBox.confirm("Delete this transaction?", "Delete", {
-                type: "warning",
-                confirmButtonText: "Delete",
-                cancelButtonText: "Cancel",
-            });
-            transactions.remove(editingId.value);
-            ElMessage.success("Deleted");
-            close();
-        } catch {
-            // Cancelled by the user.
-        } finally {
-            confirmingDelete.value = false;
+        // A second tap while the question is up is answered with "no" by `confirm` itself,
+        // so nothing here has to guard against stacking a second dialog.
+        const agreed = await confirm({
+            title: "Delete",
+            lines: ["Delete this transaction?"],
+            confirmText: "Delete",
+            danger: true,
+        });
+        if (!agreed) {
+            return;
         }
+        transactions.remove(id);
+        ElMessage.success("Deleted");
+        close();
     }
 </script>
 

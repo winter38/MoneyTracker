@@ -1,11 +1,12 @@
 <script setup lang="ts">
     import { reactive, ref } from "vue";
-    import { ElMessage, ElMessageBox } from "element-plus";
+    import { ElMessage } from "element-plus";
 
     import type { Account } from "@/types/models";
     import AppIcon from "@/components/common/AppIcon.vue";
     import IconPicker from "@/components/common/IconPicker.vue";
     import { useBackClose } from "@/composables/useBackClose";
+    import { confirm } from "@/composables/useConfirm";
     import { DEFAULT_ACCOUNT_ICON } from "@/data/icons";
     import { PALETTE } from "@/data/seed";
     import { useAccountsStore } from "@/stores/accounts";
@@ -64,17 +65,20 @@
     }
 
     async function confirmRemove(account: Account): Promise<void> {
-        try {
-            await ElMessageBox.confirm(
-                `Delete the account "${account.name}" together with all of its transactions? This cannot be undone - if you only want it out of the lists, use the archive.`,
-                "Delete account",
-                { type: "warning", confirmButtonText: "Delete", cancelButtonText: "Cancel" },
-            );
-            accounts.remove(account.id);
-            ElMessage.success("Account deleted");
-        } catch {
-            // The user cancelled - do nothing.
+        const agreed = await confirm({
+            title: "Delete account",
+            lines: [
+                `Delete the account "${account.name}" together with all of its transactions?`,
+                "This cannot be undone - if you only want it out of the lists, use the archive.",
+            ],
+            confirmText: "Delete",
+            danger: true,
+        });
+        if (!agreed) {
+            return;
         }
+        accounts.remove(account.id);
+        ElMessage.success("Account deleted");
     }
 </script>
 

@@ -3,11 +3,10 @@ import { createPinia } from "pinia";
 import VueApexCharts from "vue3-apexcharts";
 
 // Element Plus components are auto-imported per template by unplugin-vue-components
-// (see vite.config.ts), so only the base variables and the styles of the two components
-// that are called from code rather than from a template are needed here.
+// (see vite.config.ts), so only the base variables and the styles of ElMessage - the one
+// component called from code rather than from a template - are needed here.
 import "element-plus/theme-chalk/base.css";
 import "element-plus/theme-chalk/el-message.css";
-import "element-plus/theme-chalk/el-message-box.css";
 import "element-plus/theme-chalk/el-overlay.css";
 import "element-plus/theme-chalk/dark/css-vars.css";
 import "@/assets/styles/main.css";

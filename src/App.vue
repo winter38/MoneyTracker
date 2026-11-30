@@ -4,6 +4,7 @@
     import { ElMessage } from "element-plus";
     import en from "element-plus/es/locale/lang/en";
 
+    import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
     import AppHeader from "@/components/layout/AppHeader.vue";
     import AppNav from "@/components/layout/AppNav.vue";
     import QuickAddSheet from "@/components/transactions/QuickAddSheet.vue";
@@ -63,8 +64,10 @@
         are larger: 32px tall fields are hard to hit with a finger.
 
         z-index starts above the sheets (2600 QuickAdd, 2700 Picker, 2800 Date): Element Plus
-        counts up from 2000 by default, so a confirmation opened from inside a sheet landed
-        behind it and the tap looked like it had done nothing.
+        counts up from 2000 by default, so its toasts and the dropdowns of the Manage forms
+        would otherwise open behind whatever is covering the page. Confirmations no longer
+        need it - `ConfirmDialog` is a native modal and sits in the top layer, above every
+        z-index there is.
     -->
     <el-config-provider :locale="en" :size="isMobile ? 'large' : 'default'" :z-index="3000">
         <div class="app" :class="{ 'app--mobile': isMobile }">
@@ -96,6 +99,9 @@
             </button>
 
             <QuickAddSheet ref="sheetRef" />
+
+            <!-- One for the whole app: the dialog is shared, the question is not. -->
+            <ConfirmDialog />
         </div>
     </el-config-provider>
 </template>

@@ -1,11 +1,12 @@
 <script setup lang="ts">
     import { reactive, ref } from "vue";
-    import { ElMessage, ElMessageBox } from "element-plus";
+    import { ElMessage } from "element-plus";
 
     import type { CategoryGroup, CategoryKind } from "@/types/models";
     import AppIcon from "@/components/common/AppIcon.vue";
     import IconPicker from "@/components/common/IconPicker.vue";
     import { useBackClose } from "@/composables/useBackClose";
+    import { confirm } from "@/composables/useConfirm";
     import { DEFAULT_EXPENSE_ICON, DEFAULT_INCOME_ICON } from "@/data/icons";
     import { PALETTE } from "@/data/seed";
     import { useCategoriesStore } from "@/stores/categories";
@@ -76,17 +77,20 @@
     }
 
     async function removeGroup(group: CategoryGroup): Promise<void> {
-        try {
-            await ElMessageBox.confirm(
-                `Delete the group "${group.name}" and all of its subcategories? The transactions stay, but lose their category.`,
-                "Delete group",
-                { type: "warning", confirmButtonText: "Delete", cancelButtonText: "Cancel" },
-            );
-            categories.removeGroup(group.id);
-            ElMessage.success("Group deleted");
-        } catch {
-            // Cancelled by the user.
+        const agreed = await confirm({
+            title: "Delete group",
+            lines: [
+                `Delete the group "${group.name}" and all of its subcategories?`,
+                "The transactions stay, but lose their category.",
+            ],
+            confirmText: "Delete",
+            danger: true,
+        });
+        if (!agreed) {
+            return;
         }
+        categories.removeGroup(group.id);
+        ElMessage.success("Group deleted");
     }
 
     function openNewSub(groupId: string): void {
