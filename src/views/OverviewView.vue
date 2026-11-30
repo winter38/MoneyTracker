@@ -2,18 +2,16 @@
     import { computed } from "vue";
     import { useRouter } from "vue-router";
 
-    import AppIcon from "@/components/common/AppIcon.vue";
+    import ExpenseBreakdown from "@/components/overview/ExpenseBreakdown.vue";
     import TransactionList from "@/components/transactions/TransactionList.vue";
-    import { UNCATEGORISED_ICON } from "@/data/icons";
     import { useAccountsStore } from "@/stores/accounts";
-    import { useCategoriesStore } from "@/stores/categories";
+    import { useBreakdownStore } from "@/stores/breakdown";
     import { usePeriodStore } from "@/stores/period";
     import { useSettingsStore } from "@/stores/settings";
     import { useTransactionsStore } from "@/stores/transactions";
     import { useBreakpoint } from "@/composables/useBreakpoint";
     import { fromISODate, formatMonthLabel, monthKey, monthRange, today, toISODate } from "@/utils/date";
     import { formatCompact, round2 } from "@/utils/money";
-    import { iconTint } from "@/utils/color";
 
     /**
      * The summary screen: the period totals, the month-by-month trend, the expense breakdown
@@ -23,7 +21,7 @@
 
     const router = useRouter();
     const accounts = useAccountsStore();
-    const categories = useCategoriesStore();
+    const breakdown = useBreakdownStore();
     const period = usePeriodStore();
     const settings = useSettingsStore();
     const transactions = useTransactionsStore();
@@ -54,8 +52,12 @@
 
     /* ---------- Month-by-month trend ---------- */
 
+    /*
+     * The expense bars count only the categories switched on in the breakdown below, so turning
+     * one off redraws the trend as well. Income has no switches and is always whole.
+     */
     const monthly = computed(() => {
-        const totals = transactions.monthlyTotals();
+        const totals = transactions.monthlyTotals(breakdown.isVisible);
         const keys = Object.keys(totals).sort();
         if (!keys.length) {
             return { labels: [] as string[], expense: [] as number[], income: [] as number[] };
@@ -88,25 +90,6 @@
         legend: { position: "top", horizontalAlign: "left", markers: { radius: 3 } },
         tooltip: { y: { formatter: (value: number) => settings.money(value) } },
     }));
-
-    /* ---------- Expense breakdown ---------- */
-
-    const topGroups = computed(() => {
-        const totals = transactions.totalsByGroup("expense", period.from, period.to);
-        return Object.entries(totals)
-            .sort((a, b) => b[1] - a[1])
-            .map(([groupId, amount]) => {
-                const group = categories.groupById(groupId);
-                return {
-                    id: groupId,
-                    name: group?.name ?? "No category",
-                    icon: group?.icon ?? UNCATEGORISED_ICON,
-                    color: group?.color ?? "#8a909e",
-                    amount,
-                    percent: expense.value > 0 ? Math.round((amount / expense.value) * 100) : 0,
-                };
-            });
-    });
 
     const recent = computed(() => transactions.sorted.slice(0, 10));
 </script>
@@ -150,23 +133,7 @@
             </div>
         </section>
 
-        <section class="ft-card">
-            <h3 class="ft-section-title">Where the money goes</h3>
-            <p v-if="!topGroups.length" class="ft-empty">No expenses in this period</p>
-            <div v-for="row in topGroups" :key="row.id" class="group-row">
-                <span class="group-row__icon" :style="iconTint(row.color)"><AppIcon :icon="row.icon" /></span>
-                <div class="group-row__body">
-                    <div class="group-row__line">
-                        <span>{{ row.name }}</span>
-                        <span class="ft-amount">{{ settings.money(row.amount) }}</span>
-                    </div>
-                    <div class="group-row__meter">
-                        <div class="group-row__bar"><span :style="{ width: `${row.percent}%`, background: row.color }" /></div>
-                        <em class="group-row__percent" :style="{ color: row.color }">{{ row.percent }}%</em>
-                    </div>
-                </div>
-            </div>
-        </section>
+        <ExpenseBreakdown />
 
         <section class="ft-card ft-card--flush">
             <h3 class="ft-section-title overview__list-title">
@@ -241,70 +208,5 @@
     .overview__list-title {
         padding: 14px 16px 0;
         margin-bottom: 4px;
-    }
-
-    .group-row {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 7px 0;
-    }
-
-    .group-row__icon {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 38px;
-        height: 38px;
-        flex: 0 0 38px;
-        border-radius: 50%;
-        font-size: 18px;
-    }
-
-    .group-row__body {
-        flex: 1;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 5px;
-    }
-
-    .group-row__line {
-        display: flex;
-        justify-content: space-between;
-        gap: 10px;
-        font-size: 14px;
-    }
-
-    /* The percentage sits to the right of the bar - on the bar itself it covered the fill. */
-    .group-row__meter {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-    }
-
-    .group-row__bar {
-        flex: 1;
-        min-width: 0;
-        height: 8px;
-        border-radius: 4px;
-        background: var(--ft-surface-muted);
-        overflow: hidden;
-    }
-
-    .group-row__bar span {
-        display: block;
-        height: 100%;
-        border-radius: 4px;
-        min-width: 2px;
-    }
-
-    .group-row__percent {
-        flex: 0 0 38px;
-        text-align: right;
-        font-size: 11px;
-        font-style: normal;
-        font-weight: 600;
-        font-variant-numeric: tabular-nums;
     }
 </style>

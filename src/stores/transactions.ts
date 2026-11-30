@@ -8,6 +8,15 @@ import { createId } from "@/utils/id";
 import { round2 } from "@/utils/money";
 import { monthKey } from "@/utils/date";
 
+/** One category group over a period, split by subcategory - the source for the Overview breakdown. */
+export interface GroupBreakdown {
+    /** The group, or "none" for the amounts filed with no category at all. */
+    groupId: string;
+    total: number;
+    /** Largest first. A `subcategoryId` of "none" is what was filed on the group itself. */
+    subcategories: { subcategoryId: string; total: number }[];
+}
+
 /** A transaction list filter. Empty fields mean "do not filter". */
 export interface TxFilter {
     kinds?: TxKind[];
@@ -108,11 +117,16 @@ export const useTransactionsStore = defineStore("transactions", () => {
         return [...map.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1)).map(([date, dayItems]) => ({ date, items: dayItems }));
     }
 
-    /** Per-month totals for the reports: { "2026-08": { expense, income } }. */
-    function monthlyTotals(): Record<string, { expense: number; income: number }> {
+    /**
+     * Per-month totals for the reports: { "2026-08": { expense, income } }.
+     *
+     * `include` narrows what is counted - the Overview passes the breakdown filter through it so
+     * the bars follow the categories that are switched on. Left out, everything counts.
+     */
+    function monthlyTotals(include?: (tx: Transaction) => boolean): Record<string, { expense: number; income: number }> {
         const result: Record<string, { expense: number; income: number }> = {};
         items.value.forEach((tx) => {
-            if (tx.kind === "transfer") {
+            if (tx.kind === "transfer" || (include !== undefined && !include(tx))) {
                 return;
             }
             const key = monthKey(tx.date);
@@ -144,6 +158,34 @@ export const useTransactionsStore = defineStore("transactions", () => {
                 result[key] = round2((result[key] ?? 0) + tx.amount);
             });
         return result;
+    }
+
+    /**
+     * Groups and their subcategories for a period, largest first - one pass over the range
+     * rather than a `totalsBySubcategory` call per group.
+     */
+    function breakdownByGroup(kind: Exclude<TxKind, "transfer">, dateFrom: string, dateTo: string): GroupBreakdown[] {
+        const groups = new Map<string, Map<string, number>>();
+
+        inRange(dateFrom, dateTo)
+            .filter((tx) => tx.kind === kind)
+            .forEach((tx) => {
+                const groupId = tx.groupId ?? "none";
+                const subcategoryId = tx.subcategoryId ?? "none";
+                const buckets = groups.get(groupId) ?? new Map<string, number>();
+                buckets.set(subcategoryId, round2((buckets.get(subcategoryId) ?? 0) + tx.amount));
+                groups.set(groupId, buckets);
+            });
+
+        return [...groups.entries()]
+            .map(([groupId, buckets]) => ({
+                groupId,
+                total: round2([...buckets.values()].reduce((sum, value) => sum + value, 0)),
+                subcategories: [...buckets.entries()]
+                    .map(([subcategoryId, total]) => ({ subcategoryId, total }))
+                    .sort((a, b) => b.total - a.total),
+            }))
+            .sort((a, b) => b.total - a.total);
     }
 
     function add(payload: Omit<Transaction, "id" | "createdAt">): Transaction {
@@ -183,6 +225,7 @@ export const useTransactionsStore = defineStore("transactions", () => {
         monthlyTotals,
         totalsByGroup,
         totalsBySubcategory,
+        breakdownByGroup,
         add,
         update,
         remove,

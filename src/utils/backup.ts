@@ -1,5 +1,6 @@
 import type { BackupFile } from "@/types/models";
 import { useAccountsStore } from "@/stores/accounts";
+import { useBreakdownStore } from "@/stores/breakdown";
 import { useBudgetsStore } from "@/stores/budgets";
 import { useCategoriesStore } from "@/stores/categories";
 import { useRecurringStore } from "@/stores/recurring";
@@ -61,6 +62,7 @@ export function parseBackup(raw: string): BackupFile {
 /** Replaces the app data entirely with the backup contents. */
 export function restoreBackup(backup: BackupFile): void {
     const accounts = useAccountsStore();
+    const breakdown = useBreakdownStore();
     const budgets = useBudgetsStore();
     const categories = useCategoriesStore();
     const transactions = useTransactionsStore();
@@ -77,6 +79,12 @@ export function restoreBackup(backup: BackupFile): void {
         settings.replaceAll(backup.settings);
         settings.applyTheme();
     }
+    /*
+     * The Overview filter points at category ids that the restored file does not have, so it
+     * is cleared rather than left to hide nothing in particular. It is a view setting, which
+     * is why it is not in the backup to begin with.
+     */
+    breakdown.showAll();
     saveState(STORAGE_KEYS.seeded, true);
 }
 

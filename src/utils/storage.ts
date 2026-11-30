@@ -16,6 +16,7 @@ export const STORAGE_KEYS = {
     recurring: `${PREFIX}:recurring`,
     budgets: `${PREFIX}:budgets`,
     settings: `${PREFIX}:settings`,
+    breakdown: `${PREFIX}:breakdown`,
     seeded: `${PREFIX}:seeded`,
 } as const;
 
