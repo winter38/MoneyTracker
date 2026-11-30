@@ -1,0 +1,22 @@
+{
+    "id": "./",
+    "name": "Finance",
+    "short_name": "Finance",
+    "description": "Offline expense tracker. Your data is kept in this browser only.",
+    "start_url": "./",
+    "scope": "./",
+    "display": "standalone",
+    "orientation": "portrait",
+    "lang": "en",
+    "dir": "ltr",
+    "categories": ["finance", "productivity"],
+    "background_color": "#f4f5f7",
+    "theme_color": "#ffffff",
+    "icons": [
+        {
+            "src": "./favicon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml"
+        }
+    ]
+}
