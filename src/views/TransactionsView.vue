@@ -73,6 +73,14 @@
         () => filters.kinds.length + filters.accountIds.length + filters.groupIds.length + (filters.range ? 1 : 0),
     );
 
+    /**
+     * Band the rows by category instead of by date.
+     *
+     * Deliberately not one of the `filters`: it changes nothing about what is found, only how
+     * it is laid out, so "Reset" leaves it alone.
+     */
+    const groupByCategory = ref(false);
+
     /** On a narrow screen the filters are collapsed: otherwise they take up half the screen. */
     const { isMobile } = useBreakpoint();
     const filtersOpen = ref(false);
@@ -134,6 +142,8 @@
                     unlink-panels
                 />
 
+                <el-checkbox v-model="groupByCategory" class="transactions__group-by">By category</el-checkbox>
+
                 <el-button v-if="hasFilters" link type="primary" @click="resetFilters">Reset</el-button>
             </template>
         </div>
@@ -155,6 +165,7 @@
         <div class="ft-card ft-card--flush">
             <TransactionList
                 :items="filtered"
+                :group-by="groupByCategory ? 'category' : 'day'"
                 show-day-totals
                 empty-text="Nothing found - try changing the filters"
                 @select="(id) => emit('editTransaction', id)"
@@ -220,6 +231,17 @@
     .transactions__filter {
         flex: 1 1 160px;
         min-width: 140px;
+    }
+
+    /*
+        Not a filter, so it does not stretch with them: it keeps its own width at the end of
+        the row and wraps onto its own line before the selects give up theirs.
+    */
+    .transactions__group-by {
+        flex: 0 0 auto;
+        height: auto;
+        margin-right: 0;
+        min-height: var(--ft-tap);
     }
 
     .option-row {
