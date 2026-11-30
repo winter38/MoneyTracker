@@ -9,6 +9,9 @@ import { formatCompact, formatMoney } from "@/utils/money";
 /** Amounts at or above this are abbreviated where space is tight. */
 const COMPACT_FROM = 100_000;
 
+/** The system theme, watched so that "auto" keeps up with it while the app is open. */
+const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+
 const DEFAULTS: Settings = {
     currency: "EUR",
     locale: "en-GB",
@@ -55,14 +58,38 @@ export const useSettingsStore = defineStore("settings", () => {
         state.value = { ...state.value, ...patch };
     }
 
-    /** Applies the theme to <html>: Element Plus switches via the `dark` class. */
+    /**
+     * Applies the theme to <html>: Element Plus switches via the `dark` class, which
+     * `main.css` also hangs `color-scheme` off, so the browser paints its own UI - scrollbars,
+     * the file picker, native inputs, the canvas behind the page - to match.
+     *
+     * `theme-color` is read back from the stylesheet rather than written down here, so the
+     * browser UI bar keeps following the header without a second copy of the palette.
+     */
     function applyTheme(): void {
-        const wantsDark =
-            state.value.theme === "dark" || (state.value.theme === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-        document.documentElement.classList.toggle("dark", wantsDark);
+        const wantsDark = state.value.theme === "dark" || (state.value.theme === "auto" && systemDark.matches);
+        const root = document.documentElement;
+
+        root.classList.toggle("dark", wantsDark);
+
+        const surface = getComputedStyle(root).getPropertyValue("--ft-surface").trim();
+        if (surface !== "") {
+            document.querySelector('meta[name="theme-color"]')?.setAttribute("content", surface);
+        }
     }
 
     watch(() => state.value.theme, applyTheme, { immediate: false });
+
+    /**
+     * On "auto" the page has to follow the system theme while it is open - the setting can be
+     * switched in the OS at any moment, and reading `matches` once at startup would leave the
+     * app in the old theme until a reload.
+     */
+    systemDark.addEventListener("change", () => {
+        if (state.value.theme === "auto") {
+            applyTheme();
+        }
+    });
 
     return {
         state,

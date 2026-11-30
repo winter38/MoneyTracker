@@ -23,9 +23,20 @@
     --ft-header-height: 0px;
     /* The minimum size of a tappable element - a finger cannot hit anything smaller. */
     --ft-tap: 44px;
+
+    /*
+        Hands the palette to the browser's own UI: scrollbars, native inputs, the file picker
+        and the canvas behind the page. Without it they stay light while everything else is dark.
+        Hung off the same `dark` class the settings store toggles, so a theme forced in Settings
+        wins over the system preference here too.
+    */
+    color-scheme: light;
+    /* Checkboxes, radios and sliders drawn by the browser use the app's accent, not the OS one. */
+    accent-color: var(--ft-accent);
 }
 
 html.dark {
+    color-scheme: dark;
     --ft-page: #0f1115;
     --ft-surface: #181b21;
     --ft-surface-muted: #1f232b;

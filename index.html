@@ -3,7 +3,14 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-        <meta name="theme-color" content="#1e88e5" />
+        <!--
+            Declared before the stylesheet loads so the browser paints the canvas, the scrollbars
+            and its own form controls in the right scheme from the first frame. The applied theme
+            (which can be forced to light or dark in Settings) is set on <html> by the settings
+            store; `theme-color` is rewritten from there to match the header.
+        -->
+        <meta name="color-scheme" content="light dark" />
+        <meta name="theme-color" content="#ffffff" />
         <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
         <title>Finance</title>
     </head>
