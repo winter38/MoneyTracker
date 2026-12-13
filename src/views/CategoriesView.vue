@@ -2,7 +2,7 @@
     import { computed, ref, watch } from "vue";
     import { useRouter } from "vue-router";
 
-    import { mdiFormatListBulleted, mdiViewGridOutline } from "@mdi/js";
+    import { mdiFormatListBulleted, mdiTune, mdiViewGridOutline } from "@mdi/js";
 
     import type { CategoryKind } from "@/types/models";
     import AppIcon from "@/components/common/AppIcon.vue";
@@ -185,7 +185,16 @@
                 </button>
             </div>
 
-            <el-button link type="primary" @click="router.push('/manage')">Configure</el-button>
+            <!-- The same icon the sidebar gives Manage, which is where this goes. -->
+            <button
+                type="button"
+                class="configure"
+                aria-label="Configure categories"
+                title="Configure categories"
+                @click="router.push('/manage')"
+            >
+                <AppIcon :icon="mdiTune" />
+            </button>
         </div>
 
         <div class="summary">
@@ -309,15 +318,38 @@
         gap: 12px;
     }
 
+    /*
+     * One line at every width. "Configure" used to be a word, and on a 360 px phone it dropped
+     * to a line of its own and pushed the whole screen down by 44 px.
+     */
     .categories__switch {
         display: flex;
         align-items: center;
         gap: 10px;
-        flex-wrap: wrap;
+        min-width: 0;
     }
 
     .categories__switch > :last-child {
         margin-left: auto;
+    }
+
+    .configure {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 auto;
+        width: var(--ft-tap);
+        height: 38px;
+        border: none;
+        border-radius: var(--ft-radius-sm);
+        background: transparent;
+        color: var(--ft-accent);
+        font-size: 20px;
+        cursor: pointer;
+    }
+
+    .configure:hover {
+        background: var(--ft-surface-muted);
     }
 
     .categories__hint {
