@@ -1,7 +1,7 @@
 <script setup lang="ts">
     import { computed } from "vue";
 
-    import { mdiChartDonut, mdiChartLine, mdiCog, mdiFormatListBulleted, mdiTargetVariant, mdiTune, mdiWallet } from "@mdi/js";
+    import { mdiApps, mdiChartLine, mdiCog, mdiFormatListBulleted, mdiTargetVariant, mdiTune, mdiWallet } from "@mdi/js";
 
     import AppIcon from "@/components/common/AppIcon.vue";
     import { openPrivacyNotice } from "@/composables/usePrivacyNotice";
@@ -17,7 +17,7 @@
     /** The sections, in the same order as in any finance tracker. */
     const links = [
         { to: "/accounts", label: "Accounts", icon: mdiWallet },
-        { to: "/categories", label: "Categories", icon: mdiChartDonut },
+        { to: "/categories", label: "Categories", icon: mdiApps },
         { to: "/transactions", label: "Transactions", icon: mdiFormatListBulleted },
         { to: "/budget", label: "Budget", icon: mdiTargetVariant },
         { to: "/overview", label: "Overview", icon: mdiChartLine },

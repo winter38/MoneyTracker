@@ -114,6 +114,8 @@ export interface Settings {
     theme: "light" | "dark" | "auto";
     /** The day the billing month starts on (1 means a calendar month). */
     monthStartDay: number;
+    /** How the Categories screen lists the groups: as a grid of icons or as rows. */
+    categoriesView: "icons" | "list";
 }
 
 /** An expense or income plan for a category group within the billing month. */

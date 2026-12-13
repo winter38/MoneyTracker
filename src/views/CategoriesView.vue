@@ -1,6 +1,8 @@
 <script setup lang="ts">
-    import { computed, ref } from "vue";
+    import { computed, ref, watch } from "vue";
     import { useRouter } from "vue-router";
+
+    import { mdiFormatListBulleted, mdiViewGridOutline } from "@mdi/js";
 
     import type { CategoryKind } from "@/types/models";
     import AppIcon from "@/components/common/AppIcon.vue";
@@ -10,14 +12,17 @@
     import { usePeriodStore } from "@/stores/period";
     import { useSettingsStore } from "@/stores/settings";
     import { useTransactionsStore } from "@/stores/transactions";
-    import { useBreakpoint } from "@/composables/useBreakpoint";
     import { useLongPress } from "@/composables/useLongPress";
-    import { round2 } from "@/utils/money";
     import { iconTint } from "@/utils/color";
 
     /**
-     * The Categories screen in the spirit of any finance tracker: the expense ring in the middle, the category
-     * icons around it, and a tap on a category opens the add form for it right away.
+     * The Categories screen: the split of the period in one bar across the top, the categories
+     * below it as a grid of icons or as rows, and a tap on a category opens the add form for it.
+     *
+     * The bar replaced a donut in the middle of the screen. The ring forced the tiles into a
+     * hand-written layout around it (four on top, one on each side, the rest below) and still
+     * left the lower half of a phone screen empty; a bar is the same information in 10 pixels,
+     * and the categories beneath it can then sit on a plain even grid.
      */
     const emit = defineEmits<{ addToCategory: [groupId: string, kind: CategoryKind] }>();
 
@@ -27,11 +32,8 @@
     const period = usePeriodStore();
     const settings = useSettingsStore();
     const transactions = useTransactionsStore();
-    const { isMobile } = useBreakpoint();
 
     const kind = ref<CategoryKind>("expense");
-
-    const isDark = computed(() => document.documentElement.classList.contains("dark"));
 
     /** How many transactions each group holds in this period - shown on the details sheet. */
     const counts = computed(() => {
@@ -63,33 +65,66 @@
     const expenseTotal = computed(() => transactions.totalOf("expense", period.from, period.to));
     const incomeTotal = computed(() => transactions.totalOf("income", period.from, period.to));
 
-    /** Only non-zero categories go into the donut: zeros would just clutter the legend. */
-    const charted = computed(() => rows.value.filter((row) => row.spent > 0));
+    const total = computed(() => (kind.value === "expense" ? expenseTotal.value : incomeTotal.value));
 
-    const donutOptions = computed(() => ({
-        chart: { type: "donut", fontFamily: "inherit", background: "transparent", animations: { enabled: false } },
-        theme: { mode: isDark.value ? "dark" : "light" },
-        labels: charted.value.map((row) => row.name),
-        colors: charted.value.map((row) => row.color),
-        legend: { show: false },
-        dataLabels: { enabled: false },
-        stroke: { width: 3, colors: [isDark.value ? "#181b21" : "#ffffff"] },
-        plotOptions: { pie: { donut: { size: "76%", labels: { show: false } } } },
-        tooltip: { y: { formatter: (value: number) => settings.money(value) } },
-    }));
+    /** Only non-zero groups get a band: a zero one would be an invisible sliver with a tap target. */
+    const banded = computed(() => rows.value.filter((row) => row.spent > 0));
 
-    const donutSeries = computed(() => charted.value.map((row) => row.spent));
+    const biggest = computed(() => banded.value[0]?.spent ?? 0);
+
+    /* ---------- Singling a category out ---------- */
 
     /**
-     * Holding a tile opens its details instead of adding a transaction: the quickest way
-     * to the entries already booked to that category this month.
+     * Tapping a band dims every other category and puts that one's figure in the header, which
+     * is how a small slice becomes readable. Tapping an icon still records a transaction - that
+     * is what this screen is for - so the bar is the only thing that selects.
+     */
+    const pickedId = ref<string | null>(null);
+    const picked = computed(() => banded.value.find((row) => row.id === pickedId.value) ?? null);
+
+    function toggleBand(groupId: string): void {
+        pickedId.value = pickedId.value === groupId ? null : groupId;
+    }
+
+    /** A category singled out in December says nothing about January, and may not even be there. */
+    watch([kind, () => period.from, () => period.to], () => (pickedId.value = null));
+
+    function isDimmed(groupId: string): boolean {
+        return pickedId.value !== null && pickedId.value !== groupId;
+    }
+
+    function share(amount: number): number {
+        return total.value === 0 ? 0 : Math.round((amount / total.value) * 100);
+    }
+
+    const headAmount = computed(() => (picked.value === null ? total.value : picked.value.spent));
+
+    const headNote = computed(() => {
+        if (picked.value !== null) {
+            return `${picked.value.name} · ${share(picked.value.spent)}%`;
+        }
+        const other = kind.value === "expense" ? incomeTotal.value : expenseTotal.value;
+        return kind.value === "expense" ? `of ${settings.money(other)} earned` : `${settings.money(other)} spent`;
+    });
+
+    const hint = computed(() =>
+        picked.value === null
+            ? "Tap a category to record a transaction, hold it to see what is already there"
+            : `Tap the band again to let go of ${picked.value.name}`,
+    );
+
+    /* ---------- Opening a category ---------- */
+
+    /**
+     * Holding a category opens its details instead of adding a transaction: the quickest way
+     * to the entries already booked to it this month.
      */
     const heldId = ref<string | null>(null);
     const held = computed(() => rows.value.find((row) => row.id === heldId.value) ?? null);
     const press = useLongPress<string>((id) => (heldId.value = id));
 
-    function onTileClick(groupId: string): void {
-        // A hold is followed by a click on most browsers - without this the tile would also
+    function onCategoryClick(groupId: string): void {
+        // A hold is followed by a click on most browsers - without this the category would also
         // open the add screen behind the sheet.
         if (press.consumed()) {
             return;
@@ -114,40 +149,10 @@
         }
         openHeld("/transactions", { group: groupId });
     }
-
-    /**
-     * The ring layout: four tiles on top, one on each side of the donut,
-     * and the rest in a plain grid below.
-     */
-    function tileStyle(index: number): Record<string, string> | undefined {
-        if (isMobile.value === false) {
-            return undefined;
-        }
-        switch (index) {
-            case 4:
-                return { gridColumn: "1", gridRow: "2" };
-            case 5:
-                return { gridColumn: "4", gridRow: "2" };
-            case 6:
-                return { gridColumn: "1", gridRow: "3" };
-            case 7:
-                return { gridColumn: "4", gridRow: "3" };
-            default:
-                return undefined;
-        }
-    }
-
-    const netto = computed(() => round2(incomeTotal.value - expenseTotal.value));
-
-    /**
-     * The donut size is given as a number, and the container height is pinned to that same number:
-     * if the chart box and the label box have different heights, the text in the centre drifts.
-     */
-    const donutSize = computed(() => (isMobile.value ? 146 : 240));
 </script>
 
 <template>
-    <div class="categories" :style="{ '--donut-size': `${donutSize}px` }">
+    <div class="categories">
         <div class="categories__switch">
             <el-segmented
                 v-model="kind"
@@ -156,62 +161,127 @@
                     { label: 'Income', value: 'income' },
                 ]"
             />
+
+            <div class="view-switch" role="group" aria-label="How to show the categories">
+                <button
+                    type="button"
+                    class="view-switch__button"
+                    :class="{ 'view-switch__button--on': settings.categoriesView === 'icons' }"
+                    :aria-pressed="settings.categoriesView === 'icons'"
+                    aria-label="Show the categories as icons"
+                    @click="settings.update({ categoriesView: 'icons' })"
+                >
+                    <AppIcon :icon="mdiViewGridOutline" />
+                </button>
+                <button
+                    type="button"
+                    class="view-switch__button"
+                    :class="{ 'view-switch__button--on': settings.categoriesView === 'list' }"
+                    :aria-pressed="settings.categoriesView === 'list'"
+                    aria-label="Show the categories as a list"
+                    @click="settings.update({ categoriesView: 'list' })"
+                >
+                    <AppIcon :icon="mdiFormatListBulleted" />
+                </button>
+            </div>
+
             <el-button link type="primary" @click="router.push('/manage')">Configure</el-button>
         </div>
 
-        <div class="ring">
+        <div class="summary">
+            <div class="summary__line">
+                <strong class="ft-amount summary__total" :class="kind === 'expense' ? 'ft-amount--expense' : 'ft-amount--income'">
+                    {{ settings.compactMoney(headAmount) }}
+                </strong>
+                <span class="summary__note ft-muted">{{ headNote }}</span>
+            </div>
+
+            <!--
+                One strip rather than eight pills: only the two ends are rounded, so the bands
+                read as parts of a whole. Each band is a 40px-tall transparent button around a
+                10px bar, because a 10px tap target is not one.
+            -->
+            <div v-if="banded.length" class="bar">
+                <button
+                    v-for="row in banded"
+                    :key="row.id"
+                    type="button"
+                    class="bar__band"
+                    :style="{ flexGrow: row.spent }"
+                    :aria-pressed="pickedId === row.id"
+                    :aria-label="`${row.name}, ${settings.money(row.spent)}, ${share(row.spent)}%`"
+                    @click="toggleBand(row.id)"
+                >
+                    <span class="bar__fill" :style="{ background: row.color, opacity: isDimmed(row.id) ? 0.28 : 1 }" />
+                </button>
+            </div>
+            <div v-else class="bar bar--empty" />
+        </div>
+
+        <div v-if="!rows.length" class="ft-empty">No categories yet - add them in Manage</div>
+
+        <div v-else-if="settings.categoriesView === 'icons'" class="grid">
             <button
-                v-for="(row, index) in rows"
+                v-for="row in rows"
                 :key="row.id"
                 type="button"
                 class="tile"
-                :style="tileStyle(index)"
+                :class="{ 'tile--dimmed': isDimmed(row.id) }"
                 @pointerdown="press.start($event, row.id)"
                 @pointermove="press.move"
                 @pointerup="press.cancel"
                 @pointerleave="press.cancel"
                 @pointercancel="press.cancel"
                 @contextmenu.prevent
-                @click="onTileClick(row.id)"
+                @click="onCategoryClick(row.id)"
             >
+                <span class="tile__icon" :class="{ 'tile__icon--picked': pickedId === row.id }" :style="iconTint(row.color)">
+                    <AppIcon :icon="row.icon" />
+                </span>
                 <span class="tile__name">{{ row.name }}</span>
-                <span class="tile__icon" :style="iconTint(row.color)"><AppIcon :icon="row.icon" /></span>
                 <span class="tile__spent" :style="{ color: row.spent > 0 ? row.color : 'var(--ft-text-muted)' }">
                     {{ settings.compactMoney(row.spent) }}
                 </span>
                 <span v-if="row.planned > 0" class="tile__planned ft-muted">of {{ settings.compactMoney(row.planned) }}</span>
             </button>
-
-            <div class="ring__center">
-                <!--
-                    The width is set as well as the height: left to itself ApexCharts falls back to a
-                    300px canvas, and that invisible SVG then lies on top of the tiles beside the ring
-                    and swallows the taps meant for them.
-                -->
-                <apexchart
-                    v-if="charted.length"
-                    type="donut"
-                    :width="donutSize"
-                    :height="donutSize"
-                    :options="donutOptions"
-                    :series="donutSeries"
-                />
-                <div v-else class="ring__empty" />
-
-                <div class="ring__labels">
-                    <span class="ft-muted">{{ kind === "expense" ? "Expenses" : "Income" }}</span>
-                    <strong class="ft-amount" :class="kind === 'expense' ? 'ft-amount--expense' : 'ft-amount--income'">
-                        {{ settings.compactMoney(kind === "expense" ? expenseTotal : incomeTotal) }}
-                    </strong>
-                    <span class="ft-amount ring__secondary" :class="netto < 0 ? 'ft-amount--expense' : 'ft-amount--income'">
-                        {{ settings.compactMoney(kind === "expense" ? incomeTotal : expenseTotal) }}
-                    </span>
-                </div>
-            </div>
         </div>
 
-        <p v-if="!rows.length" class="ft-empty">No categories yet - add them in Manage</p>
-        <p v-else class="categories__hint ft-muted">Tap a category to record a transaction, hold it to see what is already there</p>
+        <div v-else class="ft-card list">
+            <button
+                v-for="row in rows"
+                :key="row.id"
+                type="button"
+                class="row"
+                :class="{ 'row--dimmed': isDimmed(row.id), 'row--picked': pickedId === row.id }"
+                :style="pickedId === row.id ? { background: `color-mix(in srgb, ${row.color} 12%, transparent)` } : undefined"
+                @pointerdown="press.start($event, row.id)"
+                @pointermove="press.move"
+                @pointerup="press.cancel"
+                @pointerleave="press.cancel"
+                @pointercancel="press.cancel"
+                @contextmenu.prevent
+                @click="onCategoryClick(row.id)"
+            >
+                <span class="row__icon" :style="iconTint(row.color)"><AppIcon :icon="row.icon" /></span>
+                <span class="row__main">
+                    <span class="row__name">{{ row.name }}</span>
+                    <span class="row__track">
+                        <span
+                            class="row__fill"
+                            :style="{ background: row.color, width: `${biggest === 0 ? 0 : Math.max(4, (row.spent / biggest) * 100)}%` }"
+                        />
+                    </span>
+                </span>
+                <span class="row__figures">
+                    <span class="row__spent" :style="{ color: row.spent > 0 ? row.color : 'var(--ft-text-muted)' }">
+                        {{ settings.compactMoney(row.spent) }}
+                    </span>
+                    <span class="row__share ft-muted">{{ share(row.spent) }}%</span>
+                </span>
+            </button>
+        </div>
+
+        <p v-if="rows.length" class="categories__hint ft-muted">{{ hint }}</p>
 
         <CategorySheet
             v-if="held"
@@ -223,7 +293,7 @@
             :planned="held.planned"
             :count="held.count"
             :period-label="period.label"
-            :period-total="kind === 'expense' ? expenseTotal : incomeTotal"
+            :period-total="total"
             @close="heldId = null"
             @edit="openHeld('/manage')"
             @budget="openHeld('/budget')"
@@ -236,98 +306,149 @@
     .categories {
         display: flex;
         flex-direction: column;
-        gap: 10px;
+        gap: 12px;
     }
 
     .categories__switch {
         display: flex;
         align-items: center;
-        justify-content: space-between;
         gap: 10px;
         flex-wrap: wrap;
+    }
+
+    .categories__switch > :last-child {
+        margin-left: auto;
     }
 
     .categories__hint {
         margin: 2px 0 0;
         font-size: 12px;
         text-align: center;
+        text-wrap: pretty;
     }
 
-    .ring {
-        position: relative;
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 10px 4px;
-        align-items: start;
-    }
+    /* ---------- The view switch ---------- */
 
-    /* The donut takes the middle of the grid, with tiles flowing around it on the left and right. */
-    .ring__center {
-        grid-column: 2 / 4;
-        grid-row: 2 / 4;
-        position: relative;
+    .view-switch {
         display: flex;
+        gap: 2px;
+        padding: 2px;
+        border-radius: var(--ft-radius-sm);
+        background: var(--ft-surface-muted);
+    }
+
+    .view-switch__button {
+        display: inline-flex;
         align-items: center;
         justify-content: center;
-        /* Exactly the chart height: the labels sit on top of this same box. */
-        height: var(--donut-size);
-        /* The chart is as wide as its box, so the padding is what keeps the circle from
-           touching the tiles on either side of it. */
-        padding: 0 14px;
-        /* Nothing the chart draws may reach over the neighbouring tiles and steal their taps. */
-        overflow: hidden;
-        /* The two rows next to the circle are taller than it is - sit in the middle of them. */
-        align-self: center;
+        width: var(--ft-tap);
+        height: 34px;
+        border: none;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--ft-text-muted);
+        font-size: 18px;
+        cursor: pointer;
     }
 
-    .ring__empty {
-        height: 100%;
-        aspect-ratio: 1;
-        border-radius: 50%;
-        border: 16px solid var(--ft-surface-muted);
+    .view-switch__button--on {
+        background: var(--ft-surface);
+        color: var(--ft-text);
+        box-shadow: var(--ft-shadow);
     }
 
-    .ring__labels {
-        position: absolute;
-        inset: 0;
+    /* ---------- The total and the bar ---------- */
+
+    .summary {
         display: flex;
         flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 4px;
-        pointer-events: none;
-        font-size: 12px;
-        line-height: 1;
-        text-align: center;
+        gap: 6px;
     }
 
-    /*
-     * The lines are no wider than the chord of the donut hole (76% of the chart diameter), otherwise
-     * a long amount spills outside the ring. The font size is tied to that diameter too.
-     */
-    .ring__labels > * {
-        max-width: calc(var(--donut-size) * 0.62);
+    .summary__line {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .summary__total {
+        font-size: 28px;
+        line-height: 1.05;
+    }
+
+    .summary__note {
+        font-size: 13px;
+        /* A long category name shortens instead of pushing the total off the screen. */
+        min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
     }
 
-    .ring__labels strong {
-        font-size: clamp(14px, calc(var(--donut-size) * 0.09), 22px);
-        line-height: 1;
+    .bar {
+        display: flex;
+        gap: 2px;
+        height: 40px;
+        align-items: center;
     }
 
-    .ring__secondary {
-        font-size: 13px;
-        line-height: 1;
-        opacity: 0.75;
+    .bar--empty {
+        height: 10px;
+        border-radius: 5px;
+        background: var(--ft-surface-muted);
+    }
+
+    .bar__band {
+        /* `flex-grow` carries the amount; the basis is zero so the widths are pure proportions. */
+        flex: 0 1 0;
+        min-width: 6px;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        padding: 0;
+        border: none;
+        background: none;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .bar__fill {
+        display: block;
+        width: 100%;
+        height: 10px;
+        transition: opacity 0.15s ease;
+    }
+
+    /* Rounded at the two ends only, so the bands read as one strip and not as eight pills. */
+    .bar__band:first-child .bar__fill {
+        border-radius: 5px 0 0 5px;
+    }
+
+    .bar__band:last-child .bar__fill {
+        border-radius: 0 5px 5px 0;
+    }
+
+    .bar__band:focus-visible {
+        outline: 2px solid var(--ft-accent);
+        outline-offset: 2px;
+        border-radius: 3px;
+    }
+
+    /* ---------- Icons ---------- */
+
+    .grid {
+        display: grid;
+        /* One rule for every width: four columns on a phone, as many as fit on a desktop. */
+        grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+        gap: 16px 6px;
     }
 
     .tile {
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 3px;
+        gap: 4px;
         min-width: 0;
         padding: 4px 2px;
         border: none;
@@ -336,8 +457,9 @@
         color: inherit;
         cursor: pointer;
         -webkit-tap-highlight-color: transparent;
+        transition: opacity 0.15s ease;
         /*
-            Holding a tile is our own gesture: without these the browser answers it first -
+            Holding a category is our own gesture: without these the browser answers it first -
             Android starts selecting the label, iOS throws up its callout menu.
         */
         user-select: none;
@@ -347,6 +469,25 @@
 
     .tile:active {
         opacity: 0.6;
+    }
+
+    .tile--dimmed {
+        opacity: 0.38;
+    }
+
+    .tile__icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 54px;
+        height: 54px;
+        border-radius: 50%;
+        font-size: 26px;
+        line-height: 1;
+    }
+
+    .tile__icon--picked {
+        box-shadow: 0 0 0 2px currentcolor;
     }
 
     .tile__name {
@@ -359,29 +500,14 @@
         -webkit-line-clamp: 2;
         line-clamp: 2;
         -webkit-box-orient: vertical;
-        /* Centred inside a box that is always two lines tall: a short name and a wrapped one
-           then leave the icon below them in exactly the same place, whatever the month shows. */
+        /* A box that is always two lines tall keeps the amount below it in the same place
+           whatever the month shows. */
         -webkit-box-pack: center;
         overflow: hidden;
         height: 2.5em;
         text-align: center;
         /* A single long word ("Entertainment") breaks instead of running out of the tile. */
         overflow-wrap: anywhere;
-    }
-
-    .tile__planned {
-        font-size: 11px;
-    }
-
-    .tile__icon {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 58px;
-        height: 58px;
-        border-radius: 50%;
-        font-size: 26px;
-        line-height: 1;
     }
 
     /* Amounts stay inside the cell width - otherwise neighbouring tiles overlap. */
@@ -405,17 +531,101 @@
         font-size: 11px;
     }
 
-    /* On a wide screen the ring is unnecessary - a plain card grid reads better. */
-    @media (min-width: 900px) {
-        .ring {
-            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-            gap: 14px;
-        }
+    /* ---------- Rows ---------- */
 
-        .ring__center {
-            grid-column: span 2;
-            grid-row: auto;
-            order: -1;
-        }
+    .list {
+        padding: 0;
+        overflow: hidden;
+    }
+
+    .row {
+        width: 100%;
+        min-height: 56px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 9px 13px;
+        border: none;
+        background: transparent;
+        font: inherit;
+        color: inherit;
+        text-align: left;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        transition: opacity 0.15s ease;
+        user-select: none;
+        -webkit-touch-callout: none;
+        touch-action: manipulation;
+    }
+
+    .row + .row {
+        border-top: 1px solid var(--ft-border);
+    }
+
+    .row:active {
+        opacity: 0.6;
+    }
+
+    .row--dimmed {
+        opacity: 0.42;
+    }
+
+    .row__icon {
+        flex: 0 0 38px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+        font-size: 20px;
+        line-height: 1;
+    }
+
+    .row__main {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .row__name {
+        font-size: 14px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .row__track {
+        display: block;
+        height: 4px;
+        border-radius: 2px;
+        background: var(--ft-surface-muted);
+        overflow: hidden;
+    }
+
+    .row__fill {
+        display: block;
+        height: 100%;
+        border-radius: 2px;
+    }
+
+    .row__figures {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 2px;
+        white-space: nowrap;
+    }
+
+    .row__spent {
+        font-size: 14px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .row__share {
+        font-size: 11px;
     }
 </style>

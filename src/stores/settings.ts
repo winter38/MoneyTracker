@@ -17,6 +17,7 @@ const DEFAULTS: Settings = {
     locale: "en-GB",
     theme: "auto",
     monthStartDay: 1,
+    categoriesView: "icons",
 };
 
 export const useSettingsStore = defineStore("settings", () => {
@@ -27,6 +28,7 @@ export const useSettingsStore = defineStore("settings", () => {
     const currency = computed(() => state.value.currency);
     const locale = computed(() => state.value.locale);
     const monthStartDay = computed(() => state.value.monthStartDay);
+    const categoriesView = computed(() => state.value.categoriesView);
 
     /** The currency symbol ("EUR", "USD") - for large amounts shown next to the number. */
     const currencySymbol = computed(() => {
@@ -97,6 +99,7 @@ export const useSettingsStore = defineStore("settings", () => {
         currencySymbol,
         locale,
         monthStartDay,
+        categoriesView,
         money,
         compactMoney,
         update,
