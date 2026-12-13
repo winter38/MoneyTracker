@@ -17,6 +17,7 @@ export const STORAGE_KEYS = {
     budgets: `${PREFIX}:budgets`,
     settings: `${PREFIX}:settings`,
     breakdown: `${PREFIX}:breakdown`,
+    lastAccount: `${PREFIX}:last-account`,
     seeded: `${PREFIX}:seeded`,
 } as const;
 

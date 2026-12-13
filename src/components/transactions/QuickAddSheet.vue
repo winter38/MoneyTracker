@@ -138,8 +138,10 @@
         clearAmount();
         form.kind = kind;
         form.date = today();
-        form.accountId = accounts.active[0]?.id ?? "";
-        form.toAccountId = accounts.active[1]?.id ?? "";
+        form.accountId = accounts.defaultId;
+        // Not simply `active[1]`: the remembered account may be that one, and a transfer
+        // onto itself cannot be saved.
+        form.toAccountId = accounts.active.find((account) => account.id !== form.accountId)?.id ?? "";
         form.groupId = groupId;
         form.subcategoryId = undefined;
         form.note = "";
@@ -383,12 +385,14 @@
                 ElMessage.success("Added");
             }
         }
+        accounts.remember(form.accountId);
         close();
     }
 
     /** Duplicates the transaction: the same data, but as a new record dated today. */
     function duplicate(): void {
         transactions.add({ ...payload(), date: today() });
+        accounts.remember(form.accountId);
         ElMessage.success("Transaction duplicated");
         close();
     }
