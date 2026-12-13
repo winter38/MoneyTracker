@@ -54,6 +54,44 @@ export function endOfPeriod(iso: string, monthStartDay: number): string {
     return toISODate(start);
 }
 
+/**
+ * The Monday of the week a date belongs to.
+ *
+ * The week runs Monday to Sunday everywhere in the app. The locale could decide it instead,
+ * but then the same Saturday would fall in different weeks for two people looking at the same
+ * backup, and the weekly total would quietly disagree with itself.
+ */
+export function startOfWeek(iso: string): string {
+    const date = fromISODate(iso);
+    // getDay() calls Sunday 0, so Sunday has to walk back six days rather than none.
+    date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
+    return toISODate(date);
+}
+
+/** The Sunday closing the week a date belongs to. */
+export function endOfWeek(iso: string): string {
+    const date = fromISODate(startOfWeek(iso));
+    date.setDate(date.getDate() + 6);
+    return toISODate(date);
+}
+
+/** The 1st of January of the year a date belongs to. */
+export function startOfYear(iso: string): string {
+    return `${iso.slice(0, 4)}-01-01`;
+}
+
+/** The 31st of December of the year a date belongs to. */
+export function endOfYear(iso: string): string {
+    return `${iso.slice(0, 4)}-12-31`;
+}
+
+/** How many days a range covers, both ends counted. */
+export function countDays(from: string, to: string): number {
+    const start = fromISODate(from).getTime();
+    const end = fromISODate(to).getTime();
+    return Math.round((end - start) / 86_400_000) + 1;
+}
+
 /** Shifts a date forward by N periods. */
 export function addPeriod(iso: string, period: RecurrencePeriod, interval: number): string {
     const date = fromISODate(iso);

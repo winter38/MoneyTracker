@@ -18,6 +18,7 @@ export const STORAGE_KEYS = {
     settings: `${PREFIX}:settings`,
     breakdown: `${PREFIX}:breakdown`,
     lastAccount: `${PREFIX}:last-account`,
+    period: `${PREFIX}:period`,
     seeded: `${PREFIX}:seeded`,
 } as const;
 

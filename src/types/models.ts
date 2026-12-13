@@ -13,6 +13,12 @@ export type TxKind = "expense" | "income" | "transfer";
 export type CategoryKind = "expense" | "income";
 
 /**
+ * What the header's period covers. "range" is two dates of the person's own choosing;
+ * "month" honours the billing start day from the settings, the rest are plain calendar spans.
+ */
+export type PeriodMode = "all" | "year" | "month" | "week" | "day" | "range";
+
+/**
  * How often a recurring transaction repeats.
  * `weekdays` and `weekends` are special cases: the step is always one day,
  * but only working days, or only Saturday and Sunday, are picked.

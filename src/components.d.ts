@@ -11,6 +11,7 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    ArrowDown: typeof import('@element-plus/icons-vue')['ArrowDown']
     ArrowLeft: typeof import('@element-plus/icons-vue')['ArrowLeft']
     Calendar: typeof import('@element-plus/icons-vue')['Calendar']
     Check: typeof import('@element-plus/icons-vue')['Check']
@@ -46,7 +47,6 @@ declare module 'vue' {
     MoreFilled: typeof import('@element-plus/icons-vue')['MoreFilled']
     PieChart: typeof import('@element-plus/icons-vue')['PieChart']
     Plus: typeof import('@element-plus/icons-vue')['Plus']
-    RefreshLeft: typeof import('@element-plus/icons-vue')['RefreshLeft']
     RefreshRight: typeof import('@element-plus/icons-vue')['RefreshRight']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']

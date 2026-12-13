@@ -2,12 +2,13 @@
     import { onBeforeUnmount, onMounted, ref } from "vue";
     import { useRouter } from "vue-router";
 
+    import PeriodSheet from "@/components/layout/PeriodSheet.vue";
     import { useAccountsStore } from "@/stores/accounts";
     import { usePeriodStore } from "@/stores/period";
     import { useSettingsStore } from "@/stores/settings";
 
     /**
-     * The shared header: the total balance and the billing-month switcher.
+     * The shared header: the total balance and the period switcher.
      * The period lives in a store, so it is the same on every tab.
      */
     const router = useRouter();
@@ -16,6 +17,7 @@
     const settings = useSettingsStore();
 
     const root = ref<HTMLElement | null>(null);
+    const sheetOpen = ref(false);
 
     /**
      * The header is sticky, so whatever else wants to stick has to stop below it - the day
@@ -66,7 +68,14 @@
         </div>
 
         <div class="app-header__row app-header__row--period">
-            <button type="button" class="app-header__arrow ft-icon-btn" aria-label="Previous month" @click="period.shift(-1)">
+            <!-- "All time" and a range of your own have no neighbours to step to. -->
+            <button
+                type="button"
+                class="app-header__arrow ft-icon-btn"
+                :disabled="!period.canShift"
+                :aria-label="`Previous ${period.unit}`"
+                @click="period.shift(-1)"
+            >
                 <el-icon :size="20"><DArrowLeft /></el-icon>
             </button>
 
@@ -74,19 +83,27 @@
                 type="button"
                 class="period-pill"
                 :class="{ 'period-pill--other': !period.isCurrent }"
-                :title="period.isCurrent ? 'Current month' : 'Back to the current month'"
-                @click="period.reset"
+                title="Change the period"
+                @click="sheetOpen = true"
             >
-                <span class="period-pill__days">{{ period.days }}</span>
+                <span class="period-pill__days">{{ period.days ?? "&#8734;" }}</span>
                 <span class="period-pill__label">{{ period.label }}</span>
-                <el-icon v-if="!period.isCurrent" class="period-pill__reset" :size="14"><RefreshLeft /></el-icon>
+                <el-icon class="period-pill__caret" :size="14"><ArrowDown /></el-icon>
             </button>
 
             <!-- Paging forward is unrestricted: plans and future recurring transactions need looking at too. -->
-            <button type="button" class="app-header__arrow ft-icon-btn" aria-label="Next month" @click="period.shift(1)">
+            <button
+                type="button"
+                class="app-header__arrow ft-icon-btn"
+                :disabled="!period.canShift"
+                :aria-label="`Next ${period.unit}`"
+                @click="period.shift(1)"
+            >
                 <el-icon :size="20"><DArrowRight /></el-icon>
             </button>
         </div>
+
+        <PeriodSheet :open="sheetOpen" @close="sheetOpen = false" />
     </header>
 </template>
 
@@ -128,9 +145,15 @@
     }
 
     .app-header__icon:hover,
-    .app-header__arrow:hover {
+    .app-header__arrow:hover:not(:disabled) {
         background: var(--ft-surface-muted);
         color: var(--ft-text);
+    }
+
+    /* Greyed rather than hidden: the row would jump about every time the mode changed. */
+    .app-header__arrow:disabled {
+        opacity: 0.3;
+        cursor: default;
     }
 
     .app-header__total {
@@ -162,6 +185,7 @@
         align-items: center;
         gap: 8px;
         min-height: 40px;
+        min-width: 0;
         padding: 0 18px;
         border: none;
         border-radius: 20px;
@@ -173,7 +197,14 @@
         cursor: pointer;
     }
 
-    /* A non-current month is highlighted so it is obvious you are not looking at "now". */
+    /* A range of your own can be long; it gives way before the arrows do. */
+    .period-pill__label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    /* A period that misses today is highlighted so it is obvious you are not looking at "now". */
     .period-pill--other {
         background: color-mix(in srgb, var(--ft-accent) 16%, var(--ft-surface));
         color: var(--ft-accent);
@@ -184,21 +215,26 @@
         color: currentColor;
     }
 
-    .period-pill__reset {
+    .period-pill__caret {
+        flex: 0 0 auto;
         font-size: 14px;
         opacity: 0.9;
     }
 
+    /* Wide enough for "365" and still round for "1", hence min-width over a fixed width. */
     .period-pill__days {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 22px;
+        flex: 0 0 auto;
+        min-width: 22px;
         height: 22px;
-        border-radius: 50%;
+        padding: 0 5px;
+        border-radius: 11px;
         border: 1.5px solid var(--ft-text-muted);
         font-size: 11px;
         font-weight: 600;
+        font-variant-numeric: tabular-nums;
         color: var(--ft-text-secondary);
     }
 </style>
