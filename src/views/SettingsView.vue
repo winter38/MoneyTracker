@@ -271,13 +271,15 @@
         </section>
 
         <section class="ft-card">
+            <h3 class="ft-section-title">About</h3>
+            <p class="ft-muted settings__about">Where the records live, what is counted, and the licence.</p>
+            <el-button plain @click="openPrivacyNotice">Privacy and terms</el-button>
+        </section>
+
+        <section class="ft-card">
             <h3 class="ft-section-title">Danger zone</h3>
             <el-button type="danger" plain @click="wipe">Delete all data</el-button>
         </section>
-
-        <p class="settings__legal">
-            <button type="button" class="settings__legal-link" @click="openPrivacyNotice">Privacy and terms</button>
-        </p>
     </div>
 </template>
 
@@ -294,25 +296,9 @@
         max-width: 240px;
     }
 
-    .settings__legal {
-        margin: 0;
-        text-align: center;
-    }
-
-    .settings__legal-link {
-        min-height: var(--ft-tap);
-        padding: 0 8px;
-        border: none;
-        background: none;
-        color: var(--ft-text-muted);
-        font: inherit;
+    .settings__about {
+        margin: 0 0 10px;
         font-size: 13px;
-        cursor: pointer;
-    }
-
-    .settings__legal-link:hover {
-        color: var(--ft-accent);
-        text-decoration: underline;
     }
 
     .settings__hint {
