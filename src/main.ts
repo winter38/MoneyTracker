@@ -14,6 +14,7 @@ import "@/assets/styles/main.css";
 import App from "@/App.vue";
 import router from "@/router";
 import { seedIfEmpty } from "@/data/seed";
+import { startAnalytics } from "@/utils/analytics";
 import { useRecurringStore } from "@/stores/recurring";
 import { useSettingsStore } from "@/stores/settings";
 
@@ -29,5 +30,6 @@ app.use(VueApexCharts);
 useSettingsStore().applyTheme();
 seedIfEmpty();
 useRecurringStore().materializeDue();
+startAnalytics();
 
 app.mount("#app");

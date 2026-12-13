@@ -5,6 +5,7 @@
     import en from "element-plus/es/locale/lang/en";
 
     import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
+    import PrivacyDialog from "@/components/common/PrivacyDialog.vue";
     import AppHeader from "@/components/layout/AppHeader.vue";
     import AppNav from "@/components/layout/AppNav.vue";
     import QuickAddSheet from "@/components/transactions/QuickAddSheet.vue";
@@ -102,6 +103,7 @@
 
             <!-- One for the whole app: the dialog is shared, the question is not. -->
             <ConfirmDialog />
+            <PrivacyDialog />
         </div>
     </el-config-provider>
 </template>

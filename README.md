@@ -199,3 +199,30 @@ up until the entity is edited.
 - A password and client-side encryption (Web Crypto: PBKDF2 + AES-GCM) over the current storage
 - Cross-device sync through Supabase (Postgres + auth)
 - Moving storage to IndexedDB if the data ever grows large (receipt photos, for example)
+
+## Privacy and licence
+
+Everything typed into the app stays in the browser's local storage. There is no server, no
+account and no sign-up: the sql.js WebAssembly is shipped with the build and the fonts are the
+system ones. No cookie is set, so no consent banner is needed - the local storage holding the
+records is the service itself.
+
+The production build loads one third-party script,
+[Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/), to count visits. It sets no
+cookie and writes nothing into the browser, which is why it was picked over Google Analytics: GA
+would have needed a consent banner before its script could load at all, and most people decline,
+so it would also have counted fewer visits. The token lives in `.env.production`; leave it empty
+and the counter is never loaded, as in `npm run dev`.
+
+The site is served by GitHub Pages, and GitHub's servers log the IP address of every visitor the
+way any web server does. That is GitHub's processing, covered by their privacy statement; nothing
+reaches the app or its author.
+
+Local storage is not permanent. Clearing the site data wipes the records, and Safari on iOS drops
+it after seven days without a visit unless the app has been installed to the home screen. The JSON
+export in Settings is the only backup there is.
+
+The same text is in the app behind the "Privacy and terms" link in Settings and in the sidebar.
+
+Released under the [MIT licence](LICENSE), which includes the usual "as is, without warranty"
+clause. Replace the copyright holder with your own name if you fork it.

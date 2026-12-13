@@ -1,7 +1,8 @@
 <script setup lang="ts">
-    import { onMounted, ref, watch } from "vue";
+    import { ref, watch } from "vue";
 
     import { pendingConfirm, resolveConfirm } from "@/composables/useConfirm";
+    import { useLightDismiss } from "@/composables/useLightDismiss";
 
     /**
      * The confirmation dialog, mounted once in App.vue and driven by `useConfirm`.
@@ -52,34 +53,7 @@
         resolveConfirm(confirmed);
     }
 
-    /**
-     * Light dismiss where `closedby` is missing (Safari). Esc and the back gesture work without
-     * it, so this only restores the tap on the backdrop, which the sheets of this app allow too.
-     *
-     * The pointer position is tested rather than the event target: the dialog is also the target
-     * for its own padding, so a target check would close it on a click inside the box. Press and
-     * release both have to land outside, so selecting text and letting go over the backdrop does
-     * not count as a dismissal.
-     */
-    onMounted(() => {
-        const dialog = root.value;
-        if (dialog === null || "closedBy" in HTMLDialogElement.prototype) {
-            return;
-        }
-
-        const outside = (event: PointerEvent): boolean => {
-            const box = dialog.getBoundingClientRect();
-            return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
-        };
-
-        let pressedOutside = false;
-        dialog.addEventListener("pointerdown", (event) => (pressedOutside = outside(event)));
-        dialog.addEventListener("pointerup", (event) => {
-            if (pressedOutside && outside(event)) {
-                dialog.close();
-            }
-        });
-    });
+    useLightDismiss(root);
 </script>
 
 <template>

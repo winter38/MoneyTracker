@@ -3,6 +3,7 @@
     import { ElMessage } from "element-plus";
 
     import PageHeader from "@/components/layout/PageHeader.vue";
+    import { openPrivacyNotice } from "@/composables/usePrivacyNotice";
     import { confirm } from "@/composables/useConfirm";
     import { useAccountsStore } from "@/stores/accounts";
     import { useCategoriesStore } from "@/stores/categories";
@@ -273,6 +274,10 @@
             <h3 class="ft-section-title">Danger zone</h3>
             <el-button type="danger" plain @click="wipe">Delete all data</el-button>
         </section>
+
+        <p class="settings__legal">
+            <button type="button" class="settings__legal-link" @click="openPrivacyNotice">Privacy and terms</button>
+        </p>
     </div>
 </template>
 
@@ -287,6 +292,27 @@
     .settings__control {
         width: 100%;
         max-width: 240px;
+    }
+
+    .settings__legal {
+        margin: 0;
+        text-align: center;
+    }
+
+    .settings__legal-link {
+        min-height: var(--ft-tap);
+        padding: 0 8px;
+        border: none;
+        background: none;
+        color: var(--ft-text-muted);
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+    }
+
+    .settings__legal-link:hover {
+        color: var(--ft-accent);
+        text-decoration: underline;
     }
 
     .settings__hint {

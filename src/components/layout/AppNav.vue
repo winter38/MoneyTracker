@@ -4,6 +4,7 @@
     import { mdiChartDonut, mdiChartLine, mdiCog, mdiFormatListBulleted, mdiTargetVariant, mdiTune, mdiWallet } from "@mdi/js";
 
     import AppIcon from "@/components/common/AppIcon.vue";
+    import { openPrivacyNotice } from "@/composables/usePrivacyNotice";
     import { useAccountsStore } from "@/stores/accounts";
     import { useSettingsStore } from "@/stores/settings";
 
@@ -63,7 +64,10 @@
             {{ link.label }}
         </RouterLink>
 
-        <div class="sidebar__foot ft-muted">Your data is kept in this browser only</div>
+        <div class="sidebar__foot">
+            <span class="ft-muted">Your data is kept in this browser only</span>
+            <button type="button" class="sidebar__notice" @click="openPrivacyNotice">Privacy and terms</button>
+        </div>
     </aside>
 </template>
 
@@ -165,6 +169,25 @@
         padding: 10px 12px 0;
         font-size: 11px;
         line-height: 1.4;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+    }
+
+    .sidebar__notice {
+        min-height: var(--ft-tap);
+        padding: 0;
+        border: none;
+        background: none;
+        color: var(--ft-accent);
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .sidebar__notice:hover {
+        text-decoration: underline;
     }
 
     .mobile-nav {
