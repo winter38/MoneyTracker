@@ -13,6 +13,9 @@
     --ft-text-muted: #8a909e;
     --ft-expense: #e34948;
     --ft-income: #14a06a;
+    /* Between the two: level with what came in, and over it but not by much. */
+    --ft-warn: #96700a;
+    --ft-alert: #c0541a;
     --ft-transfer: #2a78d6;
     --ft-accent: #2a78d6;
     --ft-radius: 14px;
@@ -46,6 +49,8 @@ html.dark {
     --ft-text-muted: #79808f;
     --ft-expense: #ef6b6a;
     --ft-income: #34c98b;
+    --ft-warn: #e3b24a;
+    --ft-alert: #ef8c55;
     --ft-transfer: #5598e7;
     --ft-accent: #4a8fe8;
     --ft-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.35);

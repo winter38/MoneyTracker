@@ -99,6 +99,37 @@
 
     const headAmount = computed(() => (picked.value === null ? total.value : picked.value.spent));
 
+    /**
+     * How the period is going, read off the two totals and shown as the colour of the note.
+     *
+     * The flat band is checked before the percentage one, so "within a hundred either way"
+     * reads as level whatever the size of the month - in a month that earned 300 a tenth of
+     * it is 30, which is not a number worth turning the note red over.
+     */
+    const LEVEL_BAND = 100;
+    const SLIGHTLY_OVER = 0.1;
+
+    type Tone = "ahead" | "level" | "over" | "deep";
+
+    const tone = computed<Tone | null>(() => {
+        // A picked category says a name and a share, which neither total has a verdict on.
+        if (picked.value !== null) {
+            return null;
+        }
+        const left = incomeTotal.value - expenseTotal.value;
+        if (Math.abs(left) <= LEVEL_BAND) {
+            return "level";
+        }
+        if (left > 0) {
+            return "ahead";
+        }
+        // Nothing earned at all: a share of zero says nothing, and all of it is overspend.
+        if (incomeTotal.value === 0) {
+            return "deep";
+        }
+        return -left <= incomeTotal.value * SLIGHTLY_OVER ? "over" : "deep";
+    });
+
     const headNote = computed(() => {
         if (picked.value !== null) {
             return `${picked.value.name} · ${share(picked.value.spent)}%`;
@@ -202,7 +233,7 @@
                 <strong class="ft-amount summary__total" :class="kind === 'expense' ? 'ft-amount--expense' : 'ft-amount--income'">
                     {{ settings.compactMoney(headAmount) }}
                 </strong>
-                <span class="summary__note ft-muted">{{ headNote }}</span>
+                <span class="summary__note" :class="tone === null ? 'ft-muted' : `summary__note--${tone}`">{{ headNote }}</span>
             </div>
 
             <!--
@@ -407,6 +438,22 @@
     .summary__total {
         font-size: 28px;
         line-height: 1.05;
+    }
+
+    .summary__note--ahead {
+        color: var(--ft-income);
+    }
+
+    .summary__note--level {
+        color: var(--ft-warn);
+    }
+
+    .summary__note--over {
+        color: var(--ft-alert);
+    }
+
+    .summary__note--deep {
+        color: var(--ft-expense);
     }
 
     .summary__note {
